@@ -1,7 +1,25 @@
 "use client";
 import { fmt } from "@/lib/api";
-import type { Analysis } from "@/lib/types";
+import type { Analysis, SecondOpinion } from "@/lib/types";
 import { DecisionChip, decisionClass, Panel } from "./bits";
+
+function Grok({ op }: { op: SecondOpinion | null }) {
+  if (!op) return null;
+  if (op.error !== undefined) return <div className="foot">Grok second opinion unavailable: {op.error}</div>;
+  const tone = op.verdict === "AGREE" ? "chip bull" : op.verdict === "DISAGREE" ? "chip bear" : "chip wait";
+  return (
+    <div className="reason" style={{ borderLeftColor: "var(--wait)" }}>
+      <div className="hero" style={{ gap: 8 }}>
+        <h4 style={{ margin: 0, fontSize: 11, letterSpacing: "0.08em", color: "var(--muted)" }}>GROK SECOND OPINION</h4>
+        <span className={tone}>{op.verdict} · {op.confidence}</span>
+        <span className="foot" style={{ margin: 0 }}>would say {op.own_decision}</span>
+      </div>
+      {op.summary && <div style={{ marginTop: 6 }}>{op.summary}</div>}
+      {op.concerns.length > 0 && <ul style={{ margin: "6px 0 0", paddingLeft: 16 }}>{op.concerns.map((c, i) => <li key={i}>{c}</li>)}</ul>}
+      <div className="foot">Read-only: Grok never changes the decision, levels or size. {op.model}, {(op.latency_ms / 1000).toFixed(1)}s</div>
+    </div>
+  );
+}
 
 function List({ title, items, tone = "" }: { title: string; items: string[] | undefined; tone?: string }) {
   if (!items || items.length === 0) return null;
@@ -75,6 +93,7 @@ export function AnalysisView({ analysis, pending, onJournal }:
           </div>
         </>}
 
+        <Grok op={analysis.second_opinion ?? null} />
         {analysis.warnings.map((w, i) => <div className="warn" key={i}>{w}</div>)}
 
         {risk && (

@@ -86,10 +86,11 @@ def make_client(tmp_path):
     clients = []
 
     def _make(analyst=None, telegram=None, discord=None, clock=None, writer=None, start_coordinator=False,
-              **settings_kw):
+              grok=None, **settings_kw):
         app = create_app(make_settings(tmp_path, **settings_kw), analyst=analyst or FakeAnalyst(),
                          telegram=telegram or Telegram(None, None), discord=discord or Discord(None), clock=clock,
-                         writer=writer or FakeWriter(), start_coordinator=start_coordinator)
+                         writer=writer or FakeWriter(), start_coordinator=start_coordinator,
+                         grok_reviewer=grok)
         c = TestClient(app)
         c.__enter__()
         clients.append(c)

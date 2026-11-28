@@ -48,6 +48,7 @@ class Analysis(Base):
     latency_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
     input_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
     output_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    second_opinion: Mapped[dict | None] = mapped_column(JSON, nullable=True)   # Grok, read-only
     alert: Mapped[Alert] = relationship(back_populates="analyses")
 
 
@@ -115,7 +116,7 @@ class Database:
 
     def _add_missing_columns(self) -> None:
         """create_all never alters existing tables; add new nullable columns to databases made earlier."""
-        added = {"journal": {"rules_followed": "BOOLEAN"}}
+        added = {"journal": {"rules_followed": "BOOLEAN"}, "analyses": {"second_opinion": "JSON"}}
         insp = inspect(self.engine)
         with self.engine.begin() as c:
             for table, cols in added.items():

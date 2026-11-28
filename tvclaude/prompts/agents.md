@@ -1,6 +1,6 @@
 # The agent team: cards and prompts
 
-Five agents, each with one job. The **coordinator** is the only one that talks to you. Everything is **paper trading**: no agent can place, change or close a real order. There is no Pilot (execution) agent. It would only be added if you explicitly ask, your prop firm allows automation, and the 4-week paper checklist has passed.
+Five agents, each with one job, plus an optional Grok second opinion on Scout's setups (read-only, `backend/app/grok.py`). The **coordinator** is the only one that talks to you. Everything is **paper trading**: no agent can place, change or close a real order. There is no Pilot (execution) agent. It would only be added if you explicitly ask, your prop firm allows automation, and the 4-week paper checklist has passed.
 
 Where an agent uses Claude, its exact prompt lives in the code, named on its card. The "plain-English prompt" on each card is that agent's instruction, ready to paste into any other agent tool.
 

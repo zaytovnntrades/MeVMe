@@ -17,6 +17,7 @@ tvclaude lives in the user's MeVMe repo under `tvclaude/`. Its README is the sou
    - `ANTHROPIC_API_KEY`, `WEBHOOK_SECRET` (long random), `DASHBOARD_TOKEN` (long random), `POSTGRES_PASSWORD`
    - `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`: create a bot with @BotFather, message it once, read the chat id from `https://api.telegram.org/bot<token>/getUpdates`
    - `DISCORD_WEBHOOK_URL`: channel → Edit → Integrations → Webhooks → New
+   - Optional Grok second opinion: `GROK_REVIEW=true` and `XAI_API_KEY` (from console.x.ai). Read-only; it never changes a decision.
    - Account profile is preset for MFF Rapid 25K: `DRAWDOWN_MODE=eod_trailing`, `DAILY_LOSS_LIMIT=500`, `MAX_CONSECUTIVE_LOSSES=2`, `ENTRY_WINDOW=09:35-11:30`. Ask the user to confirm the drawdown lock level against their MFF dashboard.
    Generate random values with `python3 -c "import secrets; print(secrets.token_urlsafe(32))"` and have the user paste them into `.env` themselves.
 2. Run: `cd tvclaude && docker compose up -d --build`. Dashboard on `:3000`, API docs on `:8000/docs`.

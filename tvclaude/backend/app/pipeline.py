@@ -5,7 +5,7 @@ import logging
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-from . import account, shield, strategies
+from . import account, grok, shield, strategies
 from .analyst import AnalysisError, guard
 from .config import Settings
 from .db import Alert, Analysis, Database
@@ -28,6 +28,7 @@ class Services:
     hub: Hub
     notifier: Notifier
     writer: object = None                                 # ClaudeWriter (reports); None = facts only
+    grok: object = None                                   # GrokReviewer (second opinion); None = off
     shield_notified: set = field(default_factory=set)   # (trading day, block kind) already announced
     clock: object = None                                  # tests can freeze time; default = now in UTC
 
@@ -141,6 +142,8 @@ async def process(alert_id: int, s: Services) -> Analysis:
         row.decision, row.market_bias = a.decision, a.market_bias
         row.confidence, row.setup_quality = a.confidence, a.setup_quality
         status = "analyzed"
+        if s.grok is not None and claude_decision_actionable(row):
+            row.second_opinion = await second_opinion(s, alert, row)
     except AnalysisError as e:
         row.error_kind, row.error = e.kind, str(e)
         row.warnings = ["no analysis: decision defaults to WAIT"]
@@ -156,8 +159,28 @@ async def process(alert_id: int, s: Services) -> Analysis:
     data = analysis_dict(saved, alert)
     await s.hub.broadcast("analysis_completed" if status == "analyzed" else "analysis_failed", data)
     if status == "analyzed" and saved.decision in s.settings.notify_decisions and s.notifier.enabled:
-        await s.notifier.send(format_telegram(saved.result, saved.risk))
+        msg = format_telegram(saved.result, saved.risk)
+        extra = grok.one_line(saved.second_opinion)
+        await s.notifier.send(msg.replace("\nAnalysis only", f"\n{extra}\nAnalysis only") if extra else msg)
     return saved
+
+
+def claude_decision_actionable(row: Analysis) -> bool:
+    """Grok reviews what Claude proposed, including setups the risk manager then turned into AVOID."""
+    return row.claude_decision in ACTIONABLE and bool(row.result)
+
+
+async def second_opinion(s: Services, alert: Alert, row: Analysis) -> dict:
+    """Never raises and never changes the analysis: a failure is recorded as {"error": ...}."""
+    try:
+        return await s.grok.review(claude_context(alert), grok.plan_for(row.result, row.risk),
+                                   account_rules(s.settings))
+    except grok.GrokError as e:
+        log.warning("grok second opinion failed for alert %s: %s", alert.id, e)
+        return {"error": str(e)}
+    except Exception as e:  # noqa: BLE001
+        log.exception("grok second opinion crashed for alert %s", alert.id)
+        return {"error": f"internal: {type(e).__name__}"}
 
 
 def _load_and_mark(db: Database, alert_id: int) -> Alert:

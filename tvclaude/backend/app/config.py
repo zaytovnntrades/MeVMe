@@ -23,6 +23,13 @@ class Settings(BaseSettings):
     anthropic_model: str = "claude-opus-5-5"
     analysis_effort: str = "medium"          # low | medium | high | xhigh | max
     analysis_timeout_s: float = 120
+
+    # --- Grok second opinion (read-only; never changes a decision) ---------------------------
+    grok_review: bool = False                # true = Grok reviews every actionable Claude analysis
+    xai_api_key: str | None = None           # server-side only; never sent to the frontend
+    xai_model: str = "grok-4.7"
+    xai_base_url: str = "https://api.x.ai/v1"
+    grok_timeout_s: float = 20
     analysis_workers: int = 2
 
     # --- storage ----------------------------------------------------------------------------

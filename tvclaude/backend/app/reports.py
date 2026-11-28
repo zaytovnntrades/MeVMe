@@ -25,11 +25,16 @@ def daily_facts(ses, day: date, acct: AccountState, halted: bool, halt_reason: s
     decisions: dict[str, int] = {}
     blocked: dict[str, int] = {}
     setups = []
+    grok_tally: dict[str, int] = {}
     prices = [a.price for a, _ in todays if a.price]
     for a, an in todays:
         if an is None:
             continue
         decisions[an.decision] = decisions.get(an.decision, 0) + 1
+        op = an.second_opinion
+        if op:
+            k = "ERROR" if op.get("error") else op["verdict"]
+            grok_tally[k] = grok_tally.get(k, 0) + 1
         if a.status == "blocked":
             for r in (an.risk or {}).get("reasons", []):
                 key = r.split(":")[0]
@@ -45,7 +50,7 @@ def daily_facts(ses, day: date, acct: AccountState, halted: bool, halt_reason: s
     unrated = [j for j in closed_today if j.rules_followed is None]
     return {
         "day": day.isoformat(),
-        "alerts": len(todays), "decisions": decisions, "blocked_by_shield": blocked, "setups": setups,
+        "alerts": len(todays), "decisions": decisions, "grok_second_opinion": grok_tally, "blocked_by_shield": blocked, "setups": setups,
         "alert_price_range": [min(prices), max(prices)] if prices else None,
         "paper_trades_closed": len(closed_today),
         "paper_pnl_today": round(sum(j.pnl or 0 for j in closed_today), 2),
@@ -93,6 +98,8 @@ def format_daily(f: dict, summary: str | None) -> str:
     lines.append(f"Alerts: {f['alerts']}" + (f" (prices {pr[0]:,.2f} to {pr[1]:,.2f}, from your alerts only)" if pr else ""))
     if f["decisions"]:
         lines.append("Decisions: " + ", ".join(f"{k} {v}" for k, v in sorted(f["decisions"].items())))
+    if f.get("grok_second_opinion"):
+        lines.append("Grok second opinion: " + ", ".join(f"{k} {v}" for k, v in sorted(f["grok_second_opinion"].items())))
     if f["blocked_by_shield"]:
         lines.append("Shield blocked: " + ", ".join(f"{k} ({v})" for k, v in f["blocked_by_shield"].items()))
     for s in f["setups"][:5]:

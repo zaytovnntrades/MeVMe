@@ -100,6 +100,17 @@ TradingView only sends webhooks to public HTTPS URLs on port 80 or 443. Put the 
 2. Telegram: create a bot with @BotFather, message it once, then put `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in `.env`.
 3. Test both: `cd backend && python -m app.notify_test`. Each channel prints ok, failed or not set, and gets one test message.
 
+## Grok second opinion (optional)
+
+Set `GROK_REVIEW=true` and `XAI_API_KEY` in `.env`. After Claude proposes a setup, Grok gets the same alert data and Claude's plan, and answers **AGREE**, **DISAGREE** or **UNSURE**, with what it would decide and up to 3 concerns.
+
+- **Read-only.** Grok never changes the decision, levels, size or anything Shield decided. Claude plus the risk manager still decide.
+- Only actionable setups are reviewed (LONG, SHORT, WAIT_FOR_CONFIRMATION), so quiet alerts cost nothing.
+- Shown on the analysis card, added as one line to the Telegram/Discord alert, and counted in the daily report.
+- If Grok is slow (`GROK_TIMEOUT_S`, default 20s) or fails, the analysis goes out unchanged with "no second opinion".
+
+How to use it: a DISAGREE isn't a signal to flip sides. It's a prompt to re-read the concerns before you take the paper trade. Track in the journal whether DISAGREE trades do worse; after 50+ of them you'll know if Grok's veto is worth following.
+
 ## Connect TradingView
 
 1. Add `tradingview/nq_claude_alert.pine` to an **NQ1!** or **MNQ1!** chart.

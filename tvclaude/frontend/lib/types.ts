@@ -44,7 +44,13 @@ export interface Analysis {
   setup_quality: string | null; result: ClaudeResult | null; risk: RiskReport | null; warnings: string[];
   error_kind: string | null; error: string | null; latency_ms: number | null;
   input_tokens: number | null; output_tokens: number | null; alert?: Alert;
+  second_opinion: SecondOpinion | null;
 }
+
+export type SecondOpinion =
+  | { verdict: "AGREE" | "DISAGREE" | "UNSURE"; own_decision: string; confidence: number; concerns: string[];
+      summary: string; model: string; latency_ms: number; error?: undefined }
+  | { error: string };
 
 export interface JournalEntry {
   id: number; created_at: string; analysis_id: number | null; symbol: string; strategy: string | null;
@@ -57,6 +63,7 @@ export interface JournalEntry {
 export interface Status {
   mode: string; broker_execution: string; database: string; redis: string;
   anthropic: { model: string; effort: string; api_key_set: boolean }; telegram: string; discord: string; shield: Shield;
+  grok?: { review: "on" | "off"; model: string; api_key_set: boolean };
   queue_depth: number; workers_running: number; account: Account;
   instruments: { asset_classes: string[] | "all"; futures_roots: string[] | "all" };
   risk: { account_balance_set: boolean; risk_per_trade: number | null; risk_percent: number; allowed: number[];

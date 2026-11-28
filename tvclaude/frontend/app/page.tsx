@@ -152,6 +152,7 @@ export default function Page() {
           <Pill label={`Claude ${s?.anthropic.model ?? ""}`} state={s?.anthropic.api_key_set ? "ok" : "warn"} />
           <Pill label={`Telegram ${s?.telegram ?? ""}`} state={s?.telegram === "configured" ? "ok" : "off"} />
           <Pill label={`Discord ${s?.discord ?? ""}`} state={s?.discord === "configured" ? "ok" : "off"} />
+          <Pill label={`Grok ${s?.grok?.review ?? "off"}`} state={s?.grok?.review === "on" ? (s.grok.api_key_set ? "ok" : "warn") : "off"} />
           <Pill label={`Queue ${s?.queue_depth ?? 0} · workers ${s?.workers_running ?? 0}`} state={(s?.workers_running ?? 0) > 0 ? "ok" : "bad"} />
           {s && (s.shield.halted
             ? <button className="btn small killon" onClick={resume}>Kill switch ON · Resume</button>

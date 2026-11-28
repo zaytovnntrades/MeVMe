@@ -23,6 +23,7 @@ from .pipeline import Services, side_for, worker
 from .risk import ContractSpecs, RiskInputs, RiskManager, futures_root
 from .schemas import (AssetClass, HaltRequest, JournalCreate, JournalUpdate, RiskRequest, TradingViewAlert,
                       WebhookAck)
+from .grok import GrokReviewer
 from .serialize import alert_dict, analysis_dict, iso, journal_dict
 
 logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"),
@@ -32,7 +33,7 @@ log = logging.getLogger("tvclaude")
 
 def create_app(settings: Settings | None = None, analyst=None, telegram: Telegram | None = None,
                discord: Discord | None = None, start_workers: bool = True, clock=None, writer=None,
-               start_coordinator: bool = True) -> FastAPI:
+               start_coordinator: bool = True, grok_reviewer=None) -> FastAPI:
     settings = settings or get_settings()
     db = Database(settings.database_url)
 
@@ -54,6 +55,9 @@ def create_app(settings: Settings | None = None, analyst=None, telegram: Telegra
                              settings.allowed_futures_roots),
             queue=RedisQueue(redis) if redis else MemoryQueue(),
             hub=Hub(), clock=clock,
+            grok=grok_reviewer if grok_reviewer is not None else (
+                GrokReviewer(settings.xai_api_key or os.environ.get("XAI_API_KEY"), settings.xai_model,
+                             settings.xai_base_url, settings.grok_timeout_s) if settings.grok_review else None),
             writer=writer if writer is not None else ClaudeWriter(settings.anthropic_model, 60,
                                                                   api_key=settings.anthropic_api_key),
             notifier=Notifier(telegram or Telegram(settings.telegram_bot_token, settings.telegram_chat_id),
@@ -144,7 +148,8 @@ def create_app(settings: Settings | None = None, analyst=None, telegram: Telegra
             raise HTTPException(422, {"message": f"{futures_root(symbol)} is not allowed; this system only analyses "
                                                  f"{', '.join(settings.allowed_futures_roots)} futures"})
         row = Alert(ticker=symbol, asset_class=asset, timeframe=tf,
-                    strategy=module.name, price=alert.price, signal=alert.signal, payload=stored, client_ip=ip)
+                    strategy=module.name, price=alert.price, signal=alert.signal, payload=stored, client_ip=ip,
+                    received_at=svc().now())   # same clock as Shield and the reports
 
         def _insert() -> Alert:
             with svc().db.Session() as ses:
@@ -183,6 +188,8 @@ def create_app(settings: Settings | None = None, analyst=None, telegram: Telegra
                           "api_key_set": bool(settings.anthropic_api_key or os.environ.get("ANTHROPIC_API_KEY"))},
             "telegram": s.notifier.status().get("telegram", "off"),
             "discord": s.notifier.status().get("discord", "off"),
+            "grok": {"review": "on" if s.grok is not None else "off", "model": settings.xai_model,
+                     "api_key_set": bool(settings.xai_api_key or os.environ.get("XAI_API_KEY"))},
             "shield": await asyncio.to_thread(shield_state),
             "queue_depth": await s.queue.depth(),
             "workers_running": sum(1 for t in app.state.workers if not t.done()),

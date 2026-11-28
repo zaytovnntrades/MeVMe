@@ -23,7 +23,7 @@ def analysis_dict(r: Analysis, alert: Alert | None = None) -> dict:
          "market_bias": r.market_bias, "confidence": r.confidence, "setup_quality": r.setup_quality,
          "result": r.result, "risk": r.risk, "warnings": r.warnings or [], "error_kind": r.error_kind,
          "error": r.error, "latency_ms": r.latency_ms, "input_tokens": r.input_tokens,
-         "output_tokens": r.output_tokens}
+         "output_tokens": r.output_tokens, "second_opinion": r.second_opinion}
     if alert is not None:
         d["alert"] = {k: v for k, v in alert_dict(alert).items() if k != "payload"}
     return d
